@@ -1,0 +1,28 @@
+name: Atualizar artigos do Medium
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # todo dia, 06:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/atualiza_medium.py
+      - name: Publicar se algo mudou
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet index.html && exit 0
+          git config user.name "Igor Nascimento"
+          git config user.email "${GITHUB_REPOSITORY_OWNER_ID}+${GITHUB_REPOSITORY_OWNER}@users.noreply.github.com"
+          git commit -m "chore(artigos): atualiza lista do Medium" index.html
+          git push
+          # push feito com GITHUB_TOKEN não dispara o build do Pages sozinho
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"
